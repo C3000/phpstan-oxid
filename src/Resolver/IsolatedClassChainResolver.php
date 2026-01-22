@@ -36,26 +36,6 @@ class IsolatedClassChainResolver implements ResolverInterface
         }
 
         $this->configuration = Yaml::parseFile($configurationFile);
-
-        if (!isset($this->configuration['modules']) || !isset($this->configuration['moduleChains']['classExtensions']) || !count($this->configuration['moduleChains']['classExtensions'])) {
-            throw new \RuntimeException(sprintf('Invalid yaml found in %s', $configurationFile));
-        }
-
-        foreach ($this->configuration['modules'] as $module) {
-            if (!$module['configured'] || !isset($module['classExtensions']) || !is_array($module['classExtensions'])) {
-                continue;
-            }
-
-            $this->activeClassExtensions = array_merge($this->activeClassExtensions, array_values($module['classExtensions']));
-        }
-
-        foreach ($this->configuration['moduleChains']['classExtensions'] as $baseClass => $classExtensions) {
-            foreach ($classExtensions as $extensionKey => $classExtension) {
-                if (!in_array($classExtension, $this->activeClassExtensions)) {
-                    unset($this->configuration['moduleChains']['classExtensions'][$baseClass][$extensionKey]);
-                }
-            }
-        }
     }
 
     public function getLastActiveChildClass(string $className): ?string
@@ -63,17 +43,17 @@ class IsolatedClassChainResolver implements ResolverInterface
         $className = $this->getUnifiedClassNameForLegacyClass($className) ?? $className;
         $className = $this->getUnifiedClassName($className);
 
-        if (!isset($this->configuration['moduleChains']['classExtensions'][$className])
-            || !count($this->configuration['moduleChains']['classExtensions'][$className])) {
+        if (!isset($this->configuration[$className])
+            || !count($this->configuration[$className])) {
             return null;
         }
 
-        return $this->getClassName(end($this->configuration['moduleChains']['classExtensions'][$className]));
+        return $this->getClassName(end($this->configuration[$className]));
     }
 
     public function registerAliases(): void
     {
-        foreach ($this->configuration['moduleChains']['classExtensions'] as $baseClass => $classExtensions) {
+        foreach ($this->configuration as $baseClass => $classExtensions) {
             $lastExtension = $baseClass;
             $chainLength = count($classExtensions);
 
